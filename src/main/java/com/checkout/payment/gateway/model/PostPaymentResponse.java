@@ -3,14 +3,21 @@ package com.checkout.payment.gateway.model;
 import com.checkout.payment.gateway.enums.PaymentStatus;
 import java.util.UUID;
 
+/**
+ * The model which holds the response of a request to process a payment.
+ * Includes a status value that outlines the result of the bank lookup.
+ *
+ */
 public class PostPaymentResponse {
+
   private UUID id;
   private PaymentStatus status;
-  private int cardNumberLastFour;
+  private String cardNumberLastFour;
   private int expiryMonth;
   private int expiryYear;
   private String currency;
   private int amount;
+  private String errorReason;
 
 
   public UUID getId() {
@@ -29,11 +36,11 @@ public class PostPaymentResponse {
     this.status = status;
   }
 
-  public int getCardNumberLastFour() {
+  public String getCardNumberLastFour() {
     return cardNumberLastFour;
   }
 
-  public void setCardNumberLastFour(int cardNumberLastFour) {
+  public void setCardNumberLastFour(String cardNumberLastFour) {
     this.cardNumberLastFour = cardNumberLastFour;
   }
 
@@ -69,6 +76,14 @@ public class PostPaymentResponse {
     this.amount = amount;
   }
 
+  public String getErrorReason() {
+    return errorReason;
+  }
+
+  public void setErrorReason(String errorReason) {
+    this.errorReason = errorReason;
+  }
+
   @Override
   public String toString() {
     return "GetPaymentResponse{" +
@@ -79,6 +94,7 @@ public class PostPaymentResponse {
         ", expiryYear=" + expiryYear +
         ", currency='" + currency + '\'' +
         ", amount=" + amount +
+        ", errorResponse=" + errorReason +
         '}';
   }
 }

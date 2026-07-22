@@ -13,15 +13,15 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
-
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-class PaymentGatewayControllerTest {
+class PaymentGatewayRetrievingPaymentsTest {
 
   @Autowired
   private MockMvc mvc;
+
   @Autowired
   PaymentsRepository paymentsRepository;
 
@@ -34,11 +34,11 @@ class PaymentGatewayControllerTest {
     payment.setStatus(PaymentStatus.AUTHORIZED);
     payment.setExpiryMonth(12);
     payment.setExpiryYear(2024);
-    payment.setCardNumberLastFour(4321);
+    payment.setCardNumberLastFour("4321");
 
     paymentsRepository.add(payment);
 
-    mvc.perform(MockMvcRequestBuilders.get("/payment/" + payment.getId()))
+    mvc.perform(MockMvcRequestBuilders.get("/api/payment").param("id", payment.getId().toString()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.status").value(payment.getStatus().getName()))
         .andExpect(jsonPath("$.cardNumberLastFour").value(payment.getCardNumberLastFour()))
@@ -49,9 +49,30 @@ class PaymentGatewayControllerTest {
   }
 
   @Test
-  void whenPaymentWithIdDoesNotExistThen404IsReturned() throws Exception {
-    mvc.perform(MockMvcRequestBuilders.get("/payment/" + UUID.randomUUID()))
-        .andExpect(status().isNotFound())
-        .andExpect(jsonPath("$.message").value("Page not found"));
+  void whenPaymentWithIdDoesNotExistThenBadRequestIsReturned() throws Exception {
+    mvc.perform(
+            MockMvcRequestBuilders.get("/api/payment").param("id", UUID.randomUUID().toString()))
+        .andExpect(status().isServiceUnavailable())
+        .andExpect(jsonPath("$.message").value("Invalid ID"))
+        .andExpect(jsonPath("$.timestamp").exists());
   }
+
+  @Test
+  void whenRequestIsCreatedWithoutAnIdThenBadRequestIsReturned() throws Exception {
+    mvc.perform(
+            MockMvcRequestBuilders.get("/api/payment"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.message").value("Required request parameter 'id' for method parameter type UUID is not present"))
+        .andExpect(jsonPath("$.timestamp").exists());
+  }
+
+  @Test
+  void whenRequestIsCreatedWithAnInvalidUUIDIdThenBadRequestIsReturned() throws Exception {
+    mvc.perform(
+            MockMvcRequestBuilders.get("/api/payment").param("id", "NOT_VALID_ID"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.message").value("Failed to convert value of type 'java.lang.String' to required type 'java.util.UUID'; Invalid UUID string: NOT_VALID_ID"))
+        .andExpect(jsonPath("$.timestamp").exists());
+  }
+
 }
